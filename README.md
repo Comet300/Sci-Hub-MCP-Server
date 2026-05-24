@@ -1,148 +1,101 @@
 # Sci-Hub MCP Server
 
-[![smithery badge](https://smithery.ai/badge/@JackKuo666/sci-hub-mcp-server)](https://smithery.ai/server/@JackKuo666/sci-hub-mcp-server)
+An [MCP](https://modelcontextprotocol.io) server that lets MCP-compatible AI assistants (Claude Desktop, Claude Code, etc.) look up academic papers by DOI/title/keyword and fetch PDFs from Sci-Hub mirrors.
 
-🔍 Enable AI assistants to search, access, and analyze academic papers through Sci-Hub using a simple MCP interface.
+---
 
-The Sci-Hub MCP Server provides a bridge between AI assistants and Sci-Hub's repository of academic literature through the Model Context Protocol (MCP). It allows AI models to search for scientific articles by DOI, title, or keywords, access their metadata, and download PDFs in a programmatic way.
+## ⚠️ DISCLAIMER — READ BEFORE USE
 
-## ✨ Core Features
+**This project is provided strictly for academic and educational purposes.**
 
-- 🔎 Paper Search by DOI: Find papers using their Digital Object Identifier ✅
-- 🔍 Paper Search by Title: Locate papers using their full or partial title ✅
-- 🔑 Paper Search by Keyword: Discover papers related to specific research areas ✅
-- 📊 Metadata Access: Retrieve detailed metadata for specific papers ✅
-- 📄 PDF Download: Download full-text PDF content when available ✅
+- This software is a personal research tool. It is **not** a hosted service, not affiliated with Sci-Hub, and not affiliated with any publisher.
+- Sci-Hub's legal status varies by jurisdiction. In many countries, downloading copyrighted material without a license is illegal. **You are solely responsible** for ensuring your use of this tool complies with the laws of your country and the terms of any institution or network you operate from.
+- The author(s) of this repository **do not host, mirror, or redistribute** any copyrighted content. This code only sends HTTP requests to publicly reachable Sci-Hub mirrors and parses the response — it does not bundle, cache, or republish anything.
+- The author(s) **do not endorse copyright infringement** and accept no liability for misuse of this software.
+- Where possible, prefer legal alternatives: your university library, [Unpaywall](https://unpaywall.org/), [arXiv](https://arxiv.org/), [bioRxiv](https://www.biorxiv.org/), [PubMed Central](https://www.ncbi.nlm.nih.gov/pmc/), or contacting the corresponding author directly.
 
-## 🚀 Quick Start
+**By using this software you accept full responsibility for your actions.** If you do not agree, do not install or run it.
 
-### Prerequisites
+---
+
+## Features
+
+- Look up a paper by DOI → returns title, authors, year, PDF URL
+- Look up a paper by title (via CrossRef → DOI → Sci-Hub)
+- Search papers by keyword (via CrossRef)
+- Download a PDF given its URL
+- Fetch metadata for a DOI
+
+All exposed as MCP tools over stdio.
+
+## Requirements
 
 - Python 3.10+
-- FastMCP library
+- `requests`, `mcp` (see `requirements.txt`)
 
-### Installation
-
-1. Clone the repository:
-   ```
-   git clone https://github.com/JackKuo666/Sci-Hub-MCP-Server.git
-   cd Sci-Hub-MCP-Server
-   ```
-
-2. Install the required dependencies:
-   ```
-   pip install -r requirements.txt
-   ```
-
-## 📊 Usage
-
-Start the MCP server:
+## Install
 
 ```bash
-python sci_hub_server.py
+git clone https://github.com/Comet300/Sci-Hub-MCP-Server.git
+cd Sci-Hub-MCP-Server
+pip install -r requirements.txt
 ```
 
-## Usage with Claude Desktop
+## Use with Claude Desktop
 
-Add this configuration to your `claude_desktop_config.json`:
-
-(Mac OS)
+Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS):
 
 ```json
 {
   "mcpServers": {
     "scihub": {
-      "command": "python",
-      "args": ["-m", "sci_hub_server.py"]
-      }
-  }
-}
-```
-
-(Windows version):
-
-```json
-{
-  "mcpServers": {
-    "scihub": {
-      "command": "C:\\Users\\YOUR\\PATH\\miniconda3\\envs\\mcp_server\\python.exe",
-      "args": [
-        "D:\\code\\YOUR\\PATH\\Sci-Hub-MCP-Server\\sci_hub_server.py"
-      ],
-      "env": {},
-      "disabled": false,
-      "autoApprove": []
+      "command": "/absolute/path/to/python",
+      "args": ["/absolute/path/to/Sci-Hub-MCP-Server/sci_hub_server.py"]
     }
   }
 }
 ```
 
-## 🛠 MCP Tools
+Use the absolute path to the Python interpreter that has `requests` and `mcp` installed — Claude Desktop doesn't inherit your shell's `PATH`. Restart Claude Desktop fully (Cmd+Q) after editing the config.
 
-The Sci-Hub MCP Server provides the following tools:
+## Tools exposed
 
-1. `search_scihub_by_doi`: Search for a paper on Sci-Hub using its DOI (Digital Object Identifier).
-2. `search_scihub_by_title`: Search for a paper on Sci-Hub using its title.
-3. `search_scihub_by_keyword`: Search for papers on Sci-Hub using a keyword.
-4. `download_scihub_pdf`: Download a paper PDF from Sci-Hub.
-5. `get_paper_metadata`: Get metadata information for a paper using its DOI.
+| Tool | Args | Returns |
+|------|------|---------|
+| `search_scihub_by_doi` | `doi: str` | `{doi, title, author, year, pdf_url, status}` |
+| `search_scihub_by_title` | `title: str` | same shape |
+| `search_scihub_by_keyword` | `keyword: str, num_results: int = 10` | list of results |
+| `download_scihub_pdf` | `pdf_url: str, output_path: str` | status message |
+| `get_paper_metadata` | `doi: str` | metadata dict |
 
-### Searching Papers by DOI
+## Notes on mirrors
 
-You can ask the AI assistant to search for papers using DOI:
+Sci-Hub mirror domains change often. If lookups stop working, edit the `WORKING_SCIHUB_MIRRORS` list at the top of `sci_hub_search.py`. The code parses the modern Sci-Hub layout (`<meta name="citation_pdf_url">` and `<object data="...">`); if the site layout changes, the regexes in `_fetch_from_scihub_direct` need updating.
+
+## License
+
+MIT — see below. The license applies to the source code in this repository. It does **not** grant you any rights to content retrieved through Sci-Hub.
+
 ```
-Can you search Sci-Hub for the paper with DOI 10.1038/nature09492?
+MIT License
+
+Copyright (c) 2026 the contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
-
-### Searching Papers by Title
-
-You can search for papers using their title:
-```
-Can you find the paper titled "Choosing Assessment Instruments for Posttraumatic Stress Disorder Screening and Outcome Research" on Sci-Hub?
-```
-
-### Searching Papers by Keyword
-
-You can search for papers related to specific keywords:
-```
-Can you search Sci-Hub for recent papers about artificial intelligence in medicine?
-```
-
-### Downloading Papers
-
-Once you have found a paper, you can download it:
-```
-Can you download the PDF for this paper to my_paper.pdf?
-```
-
-### Getting Paper Metadata
-
-You can request metadata for a paper using its DOI:
-```
-Can you show me the metadata for the paper with DOI 10.1038/nature09492?
-```
-
-## 📁 Project Structure
-
-- `sci_hub_server.py`: The main MCP server implementation using FastMCP
-- `sci_hub_search.py`: Contains the logic for searching Sci-Hub and retrieving paper information
-
-## 🔧 Dependencies
-
-- Python 3.10+
-- FastMCP
-- requests
-- bs4
-- scihub
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## 📄 License
-
-This project is licensed under the MIT License.
-
-## ⚠️ Disclaimer
-
-This tool is for research purposes only. Please respect copyright laws and use this tool responsibly. The authors do not endorse or encourage any copyright infringement.

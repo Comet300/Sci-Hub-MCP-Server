@@ -1,11 +1,12 @@
 from typing import Any, List, Dict, Optional, Union
 import asyncio
 import logging
+import sys
 from mcp.server.fastmcp import FastMCP
 from sci_hub_search import search_paper_by_doi, search_paper_by_title, search_papers_by_keyword, download_paper
 
-# Setup logging
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+# Setup logging — must go to stderr so it doesn't corrupt the stdio JSON-RPC stream
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s', stream=sys.stderr)
 
 # Initialize FastMCP server
 mcp = FastMCP("scihub")
